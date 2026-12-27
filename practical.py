@@ -26,14 +26,24 @@ def gradients():
     hidden = (delta@V[:-1].T)*(1-h[:,:-1]**2)
     return bias(a).T@hidden,h.T@delta
 
-for param,grad in zip([W,V],gradients()):
-    original = param[0,0]
-    param[0,0] = original+1e-5
-    plus = loss()
-    param[0,0] = original-1e-5
-    minus = loss()
-    param[0,0] = original
-    np.testing.assert_allclose(grad[0,0],(plus-minus)/2e-5,atol=1e-7)
+def check_gradients(eps=1e-5):
+    # Check every weight including both bias rows before training.
+    for name, param, grad in zip(('W','V'), (W,V), gradients()):
+        numerical = np.empty_like(param)
+        for idx in np.ndindex(param.shape):
+            original = param[idx]
+            try:
+                param[idx] = original + eps
+                plus = loss()
+                param[idx] = original - eps
+                numerical[idx] = (plus - loss()) / (2*eps)
+            finally:
+                param[idx] = original
+        np.testing.assert_allclose(grad, numerical, atol=1e-7, rtol=1e-5)
+        print(name, 'maximum gradient error', np.max(np.abs(grad - numerical)))
+
+
+check_gradients()
 for epoch in range(1500):
     dw,dv = gradients()
     W -= .2*dw
