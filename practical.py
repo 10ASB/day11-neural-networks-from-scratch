@@ -22,7 +22,7 @@ def loss():
 
 def gradients():
     h,z = forward(a)
-    delta = (1/(1+np.exp(-z))-c)/len(a)
+    delta = (np.exp(-np.logaddexp(0., -z))-c)/len(a)
     hidden = (delta@V[:-1].T)*(1-h[:,:-1]**2)
     return bias(a).T@hidden,h.T@delta
 
